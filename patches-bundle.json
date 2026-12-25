@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-25T17:10:43",
+  "description": "All-in-one YouTube Music patch bundle based on MorpheApp/morphe-patches v2.8.0 with built-in userspace WireGuard proxy and Keep playing on task removed.",
+  "download_url": "https://github.com/ttukttakttukttak/ytm-wireguard-patches/releases/download/v2.8.0/ytm-wireguard-allinone-2.8.0.mpp",
+  "signature_download_url": "",
+  "version": "2.8.0"
+}
