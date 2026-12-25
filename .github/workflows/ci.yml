@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'patches-bundle.json'
+      - '.gitignore'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'patches-bundle.json'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: native-wgproxy/go.mod
+          cache-dependency-path: native-wgproxy/go.sum
+
+      - name: Run Go unit tests
+        working-directory: native-wgproxy
+        run: go test -v ./...
+
+      - name: Syntax-check shell scripts
+        run: bash -n scripts/build-allinone.sh native-wgproxy/build-android.sh

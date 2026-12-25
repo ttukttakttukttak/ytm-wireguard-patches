@@ -1,0 +1,26 @@
+# Gradle & build artifacts
+.gradle/
+.kotlin/
+build/
+*/build/
+*/*/build/
+bin/
+*/bin/
+local.properties
+
+# Generated native binaries & patch bundles (published via GitHub Releases)
+patches/src/main/resources/wgproxy/
+dist/
+work/
+
+# Secrets & signing keys
+morphe-signing.key
+*.conf
+*.jks
+*.keystore
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
