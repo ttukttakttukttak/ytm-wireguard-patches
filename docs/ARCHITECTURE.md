@@ -16,23 +16,24 @@
 * 이 프로젝트: YouTube Music (Cronet) → `127.0.0.1:<port>` 인증 HTTP CONNECT → `libwgproxy.so` (`gVisor netstack` + `wireguard-go`) → 일반 UDP 소켓 → WireGuard 서버
 
 ```mermaid
+%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
 flowchart TD
-    subgraph Build["1. 빌드·패치 계층 (오버레이 방식)"]
-        GO["native-wgproxy (Go 1.27.5, 4 ABI)"]
-        UP["MorpheApp/morphe-patches v2.8.0"]
-        OV["scripts/overlay/*.kt + extensions/wireguard"]
-        MPP["ytm-wireguard-allinone-2.8.0.mpp"]
+    subgraph Build["1. 빌드·패치 계층 (오버레이)"]
+        GO["native-wgproxy<br/>(Go 1.27.5, 4 ABI)"]
+        UP["MorpheApp/<br/>morphe-patches v2.8.0"]
+        OV["scripts/overlay/*.kt<br/>+ extensions/wireguard"]
+        MPP["ytm-wireguard-<br/>allinone-2.8.0.mpp"]
         GO --> MPP
         UP --> MPP
         OV --> MPP
     end
 
-    subgraph App["2. YouTube Music 프로세스 (Java/Kotlin 확장)"]
-        HOOK["WireGuardHook (바이트코드 훅)"]
-        BRIDGE["MorpheRequesterBridge (IP 일치 브리지)"]
-        CRONET["CronetEngine (HTTP CONNECT, QUIC OFF)"]
-        ENG["WireGuardEngine (프로세스·로밍·테스트)"]
-        KP["KeepPlayingHook (onTaskRemoved 유지)"]
+    subgraph App["2. YouTube Music 프로세스 (Java/Kotlin)"]
+        HOOK["WireGuardHook<br/>(바이트코드 훅)"]
+        BRIDGE["MorpheRequesterBridge<br/>(IP 일치 브리지)"]
+        CRONET["CronetEngine<br/>(CONNECT, QUIC OFF)"]
+        ENG["WireGuardEngine<br/>(프로세스·로밍·테스트)"]
+        KP["KeepPlayingHook<br/>(onTaskRemoved 유지)"]
         HOOK --> CRONET
         HOOK --> BRIDGE
         BRIDGE --> CRONET
@@ -40,20 +41,20 @@ flowchart TD
     end
 
     subgraph Native["3. 자식 프로세스 (libwgproxy.so)"]
-        PROXY["HTTPProxy (127.0.0.1:0, Basic Auth)"]
-        NETSTACK["gVisor netstack (유저스페이스 TCP/IP)"]
-        WG["wireguard-go + androidUDPBind (일반 UDP)"]
+        PROXY["HTTPProxy (127.0.0.1:0)<br/>Basic Auth"]
+        NETSTACK["gVisor netstack<br/>(유저스페이스 TCP/IP)"]
+        WG["wireguard-go +<br/>androidUDPBind"]
         PROXY --> NETSTACK
         NETSTACK --> WG
     end
 
-    EXT["WireGuard 서버 (Surfshark / 자체 구축)"]
+    EXT["WireGuard 서버<br/>(Surfshark / 자체 구축)"]
     CDN["YouTube / Google CDN"]
 
     MPP -- "Morphe Manager 패치" --> App
-    ENG -- "stdin 제어 파이프 (conf / REBIND / STOP)" --> PROXY
-    CRONET -- "HTTP CONNECT + Proxy-Authorization" --> PROXY
-    WG -- "암호화된 UDP 패킷" --> EXT
+    ENG -- "stdin 제어 파이프" --> PROXY
+    CRONET -- "HTTP CONNECT + Auth" --> PROXY
+    WG -- "암호화 UDP 패킷" --> EXT
     EXT --> CDN
 ```
 
@@ -64,13 +65,14 @@ flowchart TD
 이 저장소는 업스트림 `morphe-patches`를 직접 포크해서 매번 병합 충돌을 해결하지 않고, **오버레이(Overlay) 빌드 방식**을 사용합니다.
 
 ```mermaid
+%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
 flowchart LR
-    A["go test -v ./..."] --> B["CGO_ENABLED=0 크로스컴파일\n4개 ABI libwgproxy.so"]
-    C["MorpheApp/morphe-patches\nshallow clone (v2.8.0)"] --> D["오버레이 주입\nextensions/wireguard + wgproxy + *.kt"]
+    A["go test -v ./..."] --> B["CGO_ENABLED=0 빌드<br/>4 ABI libwgproxy.so"]
+    C["morphe-patches<br/>shallow clone (v2.8.0)"] --> D["오버레이 주입<br/>ext + wgproxy + *.kt"]
     B --> D
-    D --> E["proguard-rules.pro 보존 규칙 추가\n기본 아이콘 original 패치"]
-    E --> F[":patches:buildAndroid\n(Maven Central / API 37)"]
-    F --> G["단일 .mpp 복사 및\n필수 엔트리 6종 검증"]
+    D --> E["proguard 보존 규칙<br/>기본 아이콘 original"]
+    E --> F[":patches:buildAndroid<br/>(Maven / API 37)"]
+    F --> G["단일 .mpp 복사<br/>필수 엔트리 6종 검증"]
 ```
 
 ### 2.1 왜 Go 실행 파일 이름이 `libwgproxy.so`인가
@@ -113,10 +115,10 @@ Morphe Manager가 순정 YouTube Music APK에 `.mpp`를 적용하면 두 개의 
 
 ```mermaid
 sequenceDiagram
-    participant App as YouTube Music (Cronet)
-    participant Eng as WireGuardEngine (Java)
-    participant Go as libwgproxy.so (Go)
-    participant Net as WireGuard Server / YouTube
+    participant App as YouTube Music
+    participant Eng as WireGuardEngine
+    participant Go as libwgproxy.so
+    participant Net as WG 서버 / YT
 
     App->>Eng: initialize() / applyProxyOptions()
     Eng->>Eng: 랜덤 18B Basic Auth 생성 + TZ 오프셋 계산
@@ -191,26 +193,27 @@ sequenceDiagram
 ## 4. GitHub Actions 워크플로 동작 원리
 
 ```mermaid
+%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
 flowchart TD
     subgraph CI["ci.yml (검증)"]
-        C1["push / pull_request (main)\n문서·메타파일 변경은 paths-ignore"]
-        C2["actions/checkout@v7 + setup-go@v7"]
-        C3["go test -v ./...\n(설정 파서 + 로컬 WG/프록시 E2E)"]
-        C4["bash -n 셸 스크립트 문법 검사"]
+        C1["push / PR (main)<br/>문서 paths-ignore"]
+        C2["checkout@v7 +<br/>setup-go@v7"]
+        C3["go test -v ./...<br/>(WG/프록시 E2E 포함)"]
+        C4["bash -n 문법 검사"]
         C1 --> C2 --> C3 --> C4
     end
 
-    subgraph REL["release-allinone.yml (빌드 및 릴리스)"]
-        R1["workflow_dispatch\n또는 v* 태그 푸시"]
-        R2["태그 해석\n(-r<N> 접미사 제거해 morphe_tag 매핑)"]
-        R3["환경 준비\nGo 1.27.5 / Java 21 / setup-gradle@v6 / API 37"]
-        R4["선택적 zopfliIterations export\n(0 초과 정수일 때만)"]
-        R5["scripts/build-allinone.sh 실행\n(Go 테스트 + 4 ABI + v2.8.0 오버레이 빌드)"]
-        R6["SHA-256 계산 및\nupload-artifact@v7 업로드"]
-        R7["softprops/action-gh-release@v3\n(.mpp + SHA256SUMS.txt 릴리스 발행)"]
-        R8["git fetch + checkout -B\n(detached HEAD 안전 처리)"]
-        R9["patches-bundle.json 생성 및\n[skip ci] 커밋·푸시"]
-        R10["Morphe Manager 원격 소스 자동 반영"]
+    subgraph REL["release-allinone.yml (빌드·릴리스)"]
+        R1["workflow_dispatch<br/>또는 v* 태그 푸시"]
+        R2["태그 해석<br/>(-rN → morphe_tag)"]
+        R3["환경 준비<br/>Go / JDK21 / API 37"]
+        R4["선택적 zopfli<br/>(>0 일 때만 export)"]
+        R5["build-allinone.sh<br/>(Go + 4 ABI + .mpp)"]
+        R6["SHA-256 계산<br/>upload-artifact@v7"]
+        R7["action-gh-release@v3<br/>(.mpp + SHA256SUMS)"]
+        R8["git fetch +<br/>checkout -B"]
+        R9["patches-bundle.json<br/>[skip ci] 커밋·푸시"]
+        R10["Morphe Manager<br/>원격 소스 자동 반영"]
         R1 --> R2 --> R3 --> R4 --> R5 --> R6 --> R7 --> R8 --> R9 --> R10
     end
 ```
