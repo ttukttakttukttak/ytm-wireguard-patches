@@ -16,7 +16,15 @@
 * 이 프로젝트: YouTube Music (Cronet) → `127.0.0.1:<port>` 인증 HTTP CONNECT → `libwgproxy.so` (`gVisor netstack` + `wireguard-go`) → 일반 UDP 소켓 → WireGuard 서버
 
 ```mermaid
-%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
+---
+config:
+  flowchart:
+    padding: 20
+    wrappingWidth: 320
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 flowchart TD
     subgraph Build["1. 빌드·패치 계층 (오버레이)"]
         GO["native-wgproxy<br/>(Go 1.27.5, 4 ABI)"]
@@ -65,7 +73,15 @@ flowchart TD
 이 저장소는 업스트림 `morphe-patches`를 직접 포크해서 매번 병합 충돌을 해결하지 않고, **오버레이(Overlay) 빌드 방식**을 사용합니다.
 
 ```mermaid
-%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
+---
+config:
+  flowchart:
+    padding: 20
+    wrappingWidth: 320
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 flowchart LR
     A["go test -v ./..."] --> B["CGO_ENABLED=0 빌드<br/>4 ABI libwgproxy.so"]
     C["morphe-patches<br/>shallow clone (v2.8.0)"] --> D["오버레이 주입<br/>ext + wgproxy + *.kt"]
@@ -125,7 +141,7 @@ sequenceDiagram
     Eng->>Go: ProcessBuilder 실행 (WG_PROXY_AUTH, WG_TZ_*)
     Eng->>Go: stdin: .conf 내용 + "---END-CONF---"
     Go->>Go: 부트스트랩 DNS로 Endpoint 해석 + netstack/WG 구동
-    Go-->>Eng: stdout: "READY 127.0.0.1:<port>"
+    Go-->>Eng: stdout: "READY 127.0.0.1:{port}"
     Eng->>Eng: ConnectivityManager.registerDefaultNetworkCallback()
 
     App->>Go: HTTP CONNECT + Proxy-Authorization: Basic ...
@@ -135,7 +151,7 @@ sequenceDiagram
     Go-->>App: 200 Connection Established + 양방향 릴레이
 
     Note over Eng,Go: Wi-Fi <-> 5G/LTE 전환 (500ms 디바운스)
-    Eng->>Go: stdin: "REBIND <android_dns_list>"
+    Eng->>Go: stdin: "REBIND {android_dns_list}"
     Go->>Go: dev.BindUpdate() + Endpoint 재해석 + keepalive 갱신
     Go->>Go: 유휴 HTTP 연결 정리 (로컬 포트 유지)
 ```
@@ -193,7 +209,15 @@ sequenceDiagram
 ## 4. GitHub Actions 워크플로 동작 원리
 
 ```mermaid
-%%{init: {'flowchart': {'wrappingWidth': 320}}}%%
+---
+config:
+  flowchart:
+    padding: 20
+    wrappingWidth: 320
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 flowchart TD
     subgraph CI["ci.yml (검증)"]
         C1["push / PR (main)<br/>문서 paths-ignore"]
