@@ -24,11 +24,18 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: write
-
 jobs:
+  ci:
+    name: CI Verify
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   build-and-release:
+    name: Build & Release
+    needs: ci
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
