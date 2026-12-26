@@ -1,6 +1,27 @@
 name: Build & Release All-in-One .mpp Bundle
 
 on:
+  workflow_call:
+    inputs:
+      morphe_tag:
+        description: 'Upstream MorpheApp/morphe-patches tag (e.g. v2.8.0)'
+        required: true
+        type: string
+      release_tag:
+        description: 'GitHub Release tag (defaults to morphe_tag)'
+        required: false
+        type: string
+        default: ''
+      prerelease:
+        description: 'Mark GitHub Release as pre-release'
+        required: false
+        type: boolean
+        default: false
+      zopfli_iterations:
+        description: 'Optional Zopfli recompression iterations (0=fast, 15=smaller .mpp)'
+        required: false
+        type: string
+        default: '0'
   workflow_dispatch:
     inputs:
       morphe_tag:
@@ -64,15 +85,15 @@ jobs:
       - name: Resolve version tags
         id: meta
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            MORPHE_TAG="$(echo "$RELEASE_TAG" | sed -E 's/-r[0-9]+$//')"
+          else
             MORPHE_TAG="${{ inputs.morphe_tag }}"
             RELEASE_TAG="${{ inputs.release_tag }}"
             if [[ -z "$RELEASE_TAG" ]]; then
               RELEASE_TAG="$MORPHE_TAG"
             fi
-          else
-            RELEASE_TAG="${GITHUB_REF_NAME}"
-            MORPHE_TAG="$(echo "$RELEASE_TAG" | sed -E 's/-r[0-9]+$//')"
           fi
           VERSION="${RELEASE_TAG#v}"
           echo "morphe_tag=$MORPHE_TAG" >> "$GITHUB_OUTPUT"
@@ -159,6 +180,12 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
+          if [[ -z "$DEFAULT_BRANCH" ]]; then
+            DEFAULT_BRANCH="$(git remote show origin | sed -n '/HEAD branch/s/.*: //p')"
+          fi
+          if [[ -z "$DEFAULT_BRANCH" ]]; then
+            DEFAULT_BRANCH="main"
+          fi
           git fetch origin "$DEFAULT_BRANCH"
           git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
           python3 - <<'PY'

@@ -228,6 +228,7 @@ flowchart TD
     end
 
     subgraph REL["release-allinone.yml (빌드·릴리스)"]
+        R0["auto-sync-upstream.yml<br/>(6시간 cron 감지)"]
         R1["workflow_dispatch<br/>또는 v* 태그 푸시"]
         R1C["ci.yml (workflow_call)<br/>통과 시 다음 단계"]
         R2["태그 해석<br/>(-rN → morphe_tag)"]
@@ -239,12 +240,15 @@ flowchart TD
         R8["git fetch +<br/>checkout -B"]
         R9["patches-bundle.json<br/>[skip ci] 커밋·푸시"]
         R10["Morphe Manager<br/>원격 소스 자동 반영"]
-        R1 --> R1C --> R2 --> R3 --> R4 --> R5 --> R6 --> R7 --> R8 --> R9 --> R10
+        R0 --> R1C
+        R1 --> R1C
+        R1C --> R2 --> R3 --> R4 --> R5 --> R6 --> R7 --> R8 --> R9 --> R10
     end
 ```
 
 ### 주요 설계 포인트
 
+* **업스트림 자동 감지 (`auto-sync-upstream.yml`):** 6시간마다(`17 */6 * * *` UTC) `MorpheApp/morphe-patches` 최신 정식 릴리스 태그(`^v\d+\.\d+\.\d+$`)를 조회해, 내 저장소 Releases에 해당 태그나 `-r*` 리비전 태그가 없으면 `release-allinone.yml`(`workflow_call`)을 자동 호출합니다.
 * **CI 선행 검증 (`workflow_call` + `needs: ci`):** `release-allinone.yml`은 먼저 `ci.yml`을 재사용 워크플로로 실행해 Go 테스트와 `bash -n`을 통과한 뒤에만 `build-and-release` Job(Java/Android SDK 세팅 및 빌드)을 시작합니다.
 * **문서 변경 시 불필요한 CI 방지 (`ci.yml`):** `**/*.md`, `docs/**`, `LICENSE`, `NOTICE`, `patches-bundle.json`, `.gitignore` 변경은 `paths-ignore`로 제외됩니다.
 * **Go 네이티브 E2E 테스트 포함:** `TestAndroidUDPBindEndToEndProxy`는 테스트 안에서 실제 `androidUDPBind`, `wireguard-go` 피어 핸드셰이크, `HTTPProxy` CONNECT 터널까지 메모리/루프백으로 검증하므로 별도 Android 기기 없이도 CI에서 핵심 회귀를 잡을 수 있습니다.

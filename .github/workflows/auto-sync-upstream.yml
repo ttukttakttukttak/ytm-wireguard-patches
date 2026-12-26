@@ -1,0 +1,107 @@
+name: Auto-Sync Upstream Morphe
+
+on:
+  schedule:
+    # Check every 6 hours (at :17 UTC) for a new stable MorpheApp/morphe-patches release.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_tag:
+        description: 'Optional upstream tag override for testing (e.g. v2.9.0)'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: auto-sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  check-upstream:
+    name: Check Upstream Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      morphe_tag: ${{ steps.check.outputs.morphe_tag }}
+    steps:
+      - name: Compare latest upstream stable tag with existing releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          FORCE_TAG: ${{ inputs.force_tag || '' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["GITHUB_TOKEN"]
+          repo = os.environ["REPO"]
+          force_tag = os.environ["FORCE_TAG"].strip()
+
+          def api_get(url):
+              req = urllib.request.Request(
+                  url,
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "User-Agent": "ytm-wireguard-patches-auto-sync",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          if force_tag:
+              upstream_tag = force_tag
+              print(f"Using manual force_tag: {upstream_tag}")
+          else:
+              latest = api_get("https://api.github.com/repos/MorpheApp/morphe-patches/releases/latest")
+              upstream_tag = latest.get("tag_name", "").strip()
+              print(f"Latest upstream stable release: {upstream_tag}")
+
+          if not re.fullmatch(r"v\d+\.\d+\.\d+", upstream_tag):
+              print(f"Skipping non-stable or unexpected tag format: {upstream_tag!r}")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                  fh.write("should_release=false\n")
+                  fh.write(f"morphe_tag={upstream_tag}\n")
+              sys.exit(0)
+
+          try:
+              releases = api_get(f"https://api.github.com/repos/{repo}/releases?per_page=30")
+          except urllib.error.HTTPError as e:
+              print(f"Failed to query {repo} releases: {e}", file=sys.stderr)
+              sys.exit(1)
+
+          existing_tags = [r.get("tag_name", "") for r in releases]
+          already_released = any(
+              t == upstream_tag or t.startswith(f"{upstream_tag}-r")
+              for t in existing_tags
+          )
+
+          should_release = "false" if already_released else "true"
+          print(f"Already released in {repo}: {already_released} -> should_release={should_release}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"should_release={should_release}\n")
+              fh.write(f"morphe_tag={upstream_tag}\n")
+          PY
+
+  release:
+    name: Auto Build & Release
+    needs: check-upstream
+    if: needs.check-upstream.outputs.should_release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-allinone.yml
+    with:
+      morphe_tag: ${{ needs.check-upstream.outputs.morphe_tag }}
+      release_tag: ${{ needs.check-upstream.outputs.morphe_tag }}
+      prerelease: false
+      zopfli_iterations: '0'
+    secrets: inherit
