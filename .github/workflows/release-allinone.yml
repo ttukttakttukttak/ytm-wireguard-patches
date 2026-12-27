@@ -61,6 +61,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -170,7 +172,7 @@ jobs:
             ${{ steps.asset.outputs.mpp_path }}
             dist/SHA256SUMS.txt
 
-      - name: Update patches-bundle.json for Remote Source
+      - name: Update patches-bundle.json and CHANGELOG.md for Remote Source
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           IS_PRERELEASE: ${{ inputs.prerelease || contains(steps.meta.outputs.release_tag, '-dev') }}
@@ -180,6 +182,7 @@ jobs:
           MPP_NAME: ${{ steps.asset.outputs.mpp_name }}
           VERSION: ${{ steps.meta.outputs.version }}
           REPO: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
         run: |
           if [[ -z "$DEFAULT_BRANCH" ]]; then
             DEFAULT_BRANCH="$(git remote show origin | sed -n '/HEAD branch/s/.*: //p')"
@@ -188,8 +191,12 @@ jobs:
             DEFAULT_BRANCH="main"
           fi
 
-          # Morphe Manager reads main/patches-bundle.json for stable releases and
-          # dev/patches-bundle.json when "Pre-release patches" is enabled.
+          SOURCE_REF="$(git rev-parse HEAD)"
+          cp scripts/update-changelog.py /tmp/update-changelog.py
+          git fetch origin --tags --force
+
+          # Morphe Manager reads main/patches-bundle.json & main/CHANGELOG.md for stable releases,
+          # and dev/patches-bundle.json & dev/CHANGELOG.md when "Pre-release patches" is enabled.
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             TARGET_BRANCH="dev"
             if git ls-remote --exit-code --heads origin "$TARGET_BRANCH" >/dev/null 2>&1; then
@@ -205,6 +212,10 @@ jobs:
             git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
           fi
 
+          if [[ ! -f CHANGELOG.md ]] && git show "origin/${DEFAULT_BRANCH}:CHANGELOG.md" >/dev/null 2>&1; then
+            git show "origin/${DEFAULT_BRANCH}:CHANGELOG.md" > CHANGELOG.md
+          fi
+
           python3 - <<'PY'
           import json, os, pathlib
 
@@ -216,7 +227,7 @@ jobs:
                   f"Keep playing on task removed."
               ),
               "download_url": (
-                  f"https://github.com/{os.environ['REPO']}/releases/download/"
+                  f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['REPO']}/releases/download/"
                   f"{os.environ['RELEASE_TAG']}/{os.environ['MPP_NAME']}"
               ),
               "signature_download_url": "",
@@ -226,10 +237,13 @@ jobs:
               json.dumps(data, indent=2) + "\n", encoding="utf-8"
           )
           PY
+
+          SOURCE_REF="$SOURCE_REF" python3 /tmp/update-changelog.py
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json
+          git add patches-bundle.json CHANGELOG.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update patches-bundle.json for ${RELEASE_TAG} [skip ci]"
+            git commit -m "chore: update patches-bundle.json and CHANGELOG.md for ${RELEASE_TAG} [skip ci]"
             git push origin "$TARGET_BRANCH"
           fi
