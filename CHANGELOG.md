@@ -10,7 +10,7 @@
 * **YouTube Music - WireGuard built-in proxy:** Morphe 라이트 모드에서 설정 화면 색상이 반전되던 문제 수정
 * **YouTube Music - WireGuard built-in proxy:** Morphe 설정 화면과 동일한 스위치 스타일 적용 및 로컬 VPN 앱 필터링 제외 안내 추가
 
-## 2.8.0-r1 (2026-12-28)
+## 2.8.1 (2026-12-28)
 
 ### ✨ New Features
 

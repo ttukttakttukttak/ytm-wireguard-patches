@@ -29,7 +29,7 @@ on:
         required: true
         default: 'v2.8.0'
       release_tag:
-        description: 'GitHub Release tag (defaults to morphe_tag; e.g. v2.8.0 or v2.8.0-r1)'
+        description: 'GitHub Release tag (defaults to morphe_tag; e.g. v2.8.0 or v2.8.1)'
         required: false
         default: ''
       prerelease:

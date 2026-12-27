@@ -10,7 +10,7 @@ Morphe Manager는 GitHub 원격 소스의 **브랜치별로** 두 파일을 읽�
 
 | 구분 | 브랜치 | Morphe Manager가 읽는 파일 | 표시되는 버전 |
 | --- | --- | --- | --- |
-| **정식판 (기본)** | `main` | `patches-bundle.json`, `CHANGELOG.md` | `v2.8.0`, `v2.8.0-r1` 등 안정판 |
+| **정식판 (기본)** | `main` | `patches-bundle.json`, `CHANGELOG.md` | `v2.8.0`, `v2.8.1` 등 안정판 |
 | **프리릴리즈** | `dev` | `patches-bundle.json`, `CHANGELOG.md` | `v2.9.0-dev.3` 등 `-dev` 버전 |
 
 * 평소에 코드를 수정하고 커밋·푸시하는 곳은 항상 **`main` 브랜치 하나만** 쓰면 됩니다.
@@ -44,12 +44,12 @@ Actions → `Build & Release All-in-One .mpp Bundle` → **Run workflow** 실행
 | 상황 | `morphe_tag` | `release_tag` | `prerelease` | 갱신되는 브랜치 |
 | --- | --- | --- | --- | --- |
 | **정식판 새 버전 빌드** | `v2.8.0` | *(빈칸)* | `false` | `main` |
-| **내 패치 수정 후 재빌드** | `v2.8.0` | `v2.8.0-r1` | `false` | `main` |
+| **내 패치 수정 후 재빌드** | `v2.8.0` | `v2.8.1` | `false` | `main` |
 | **프리릴리즈 빌드** | `v2.9.0-dev.3` | *(빈칸)* | `true` (또는 `-dev` 자동 감지) | `dev` |
 
-> **자주 나는 에러 (`exit code 128`):**
-> `morphe_tag`는 **업스트림 `MorpheApp/morphe-patches`에 실제로 존재하는 태그**여야 합니다.
-> 내 패치를 수정해서 `v2.8.0-r1`을 올리고 싶을 때는 `morphe_tag`에 `v2.8.0`을 넣고, **`release_tag`에 `v2.8.0-r1`**을 넣어야 합니다. `morphe_tag`에 `v2.8.0-r1`을 넣으면 업스트림에 없는 태그라 `Remote branch v2.8.0-r1 not found` 오류로 실패합니다.
+> **주의사항 2가지:**
+> 1. **`morphe_tag`는 업스트림 `MorpheApp/morphe-patches`에 실제 존재하는 태그만 입력**해야 합니다. 커스텀 버전(`v2.8.1`)을 넣으면 `exit code 128 (Remote branch not found)`로 실패하므로, `morphe_tag`는 `v2.8.0`, **`release_tag`에 `v2.8.1`**을 넣어야 합니다.
+> 2. **정식판 재빌드에는 하이픈(`-r1`) 대신 패치 숫자(`v2.8.1`, `v2.8.2`) 사용:** SemVer 규칙상 하이픈이 붙은 버전(`2.8.0-r1`)은 `2.8.0`보다 이전의 `Pre-release`로 취급되어 타임라인 순서가 `2.8.0` 아래로 내려갑니다.
 
 ---
 
@@ -106,4 +106,4 @@ git checkout main
 
 1. **"표시할 이전 릴리스가 없습니다"가 뜰 때** → 해당 브랜치(`main` 또는 `dev`) 루트에 `CHANGELOG.md`가 있는지 확인하고, Morphe Manager를 강제종료 후 재실행합니다.
 2. **Pre-release를 켰는데 정식판만 보일 때** → 소스를 GitHub 저장소 기본 주소로 다시 등록하고, 해당 소스 안의 `Pre-release` 토글을 켠 뒤 새로고침합니다.
-3. **릴리즈 액션이 초반에 `exit code 128`로 실패할 때** → `morphe_tag`에 `-r1` 같은 커스텀 접미사를 넣지 않았는지 확인합니다.
+3. **릴리즈 액션이 초반에 `exit code 128`로 실패할 때** → `morphe_tag`에 업스트림에 없는 커스텀 태그(`v2.8.1`, `-r1` 등)를 넣지 않았는지 확인합니다.
