@@ -188,7 +188,7 @@ public final class WireGuardSettingsActivity extends Activity {
         // Info note
         TextView note = new TextView(this);
         note.setText("시스템 VPN(VpnService)을 사용하지 않고 YouTube Music 내부 통신만 WireGuard로 터널링합니다. "
-                + "AdGuard 등 다른 VPN과 동시에 사용할 수 있습니다.");
+                + "유니콘 PRO, AdGuard 등 로컬 VPN·필터 앱과 함께 사용할 때는 해당 앱에서 YouTube Music을 필터링 제외로 설정하세요.");
         note.setTextColor(ui.colorSubtext);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         note.setPadding(0, 0, 0, ui.dp(14));

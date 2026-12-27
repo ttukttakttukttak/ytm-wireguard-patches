@@ -58,7 +58,7 @@ final class SettingsUiKit {
     private final int switchThumbStroke;
     private final int switchThumbShadow;
 
-    private static final int SWITCH_TRACK_WIDTH_DP = 40;
+    private static final int SWITCH_TRACK_WIDTH_DP = 35;
     private static final int SWITCH_TRACK_HEIGHT_DP = 14;
     private static final int SWITCH_THUMB_CONTAINER_DP = 24;
 
@@ -177,10 +177,11 @@ final class SettingsUiKit {
             colorWarnBtnText = Color.BLACK;
             colorErr = 0xFFFF453A;
 
-            switchTrackOn = 0xFF2B5B84;
-            switchTrackOff = 0xFF52525B;
-            switchThumbOn = 0xFF6AB7FF;
-            switchThumbOff = 0xFFB8B8C2;
+            // Matches Morphe AMOLED/dark settings switch (deep navy track + vivid YouTube blue thumb).
+            switchTrackOn = 0xFF19364F;
+            switchTrackOff = 0xFF3D3D42;
+            switchThumbOn = 0xFF3EA6FF;
+            switchThumbOff = 0xFFB9B9C0;
             switchThumbStroke = 0x00000000;
             switchThumbShadow = 0x45000000;
         } else {
@@ -276,7 +277,7 @@ final class SettingsUiKit {
         int trackW = dp(SWITCH_TRACK_WIDTH_DP);
         int containerH = dp(SWITCH_THUMB_CONTAINER_DP);
         float pillH = dpF(SWITCH_TRACK_HEIGHT_DP);
-        float hInset = dpF(2f);
+        float hInset = dpF(1f);
 
         PillTrackDrawable onTrack = new PillTrackDrawable(trackW, containerH, pillH, hInset, switchTrackOn);
         PillTrackDrawable offTrack = new PillTrackDrawable(trackW, containerH, pillH, hInset, switchTrackOff);
