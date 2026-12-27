@@ -10,6 +10,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -53,13 +54,15 @@ final class SettingsUiKit {
     final int colorErr;
 
     private final int switchTrackOn;
-    private final int switchTrackOffFill;
-    private final int switchTrackOffStroke;
+    private final int switchTrackOff;
     private final int switchThumbOn;
     private final int switchThumbOff;
+    private final int switchThumbStroke;
+    private final int switchThumbShadow;
 
-    private static final int SWITCH_TRACK_WIDTH_DP = 44;
-    private static final int SWITCH_TRACK_HEIGHT_DP = 22;
+    private static final int SWITCH_TRACK_WIDTH_DP = 40;
+    private static final int SWITCH_TRACK_HEIGHT_DP = 14;
+    private static final int SWITCH_THUMB_CONTAINER_DP = 24;
 
     private final Context context;
 
@@ -139,7 +142,7 @@ final class SettingsUiKit {
             colorSecondaryBtnBg = 0xFF2A2A2E;
             colorPrimaryAction = 0xFF2563EB;
             colorAccent = 0xFFFF2D55;
-            colorOk = 0xFF30D158;
+            colorOk = 0xFF4ADE80;
             colorOkBadgeText = Color.BLACK;
             colorWarn = 0xFFFF9F0A;
             colorWarnBg = 0xFF2B2110;
@@ -147,11 +150,12 @@ final class SettingsUiKit {
             colorWarnBtnText = Color.BLACK;
             colorErr = 0xFFFF453A;
 
-            switchTrackOn = 0xFF30D158;
-            switchTrackOffFill = 0xFF3A3A42;
-            switchTrackOffStroke = 0xFF5A5A66;
-            switchThumbOn = Color.WHITE;
-            switchThumbOff = 0xFFD4D4DC;
+            switchTrackOn = 0xFF2B5B84;
+            switchTrackOff = 0xFF52525B;
+            switchThumbOn = 0xFF6AB7FF;
+            switchThumbOff = 0xFFB8B8C2;
+            switchThumbStroke = 0x00000000;
+            switchThumbShadow = 0x45000000;
         } else {
             colorBg = 0xFFF4F5F7;
             colorCard = 0xFFFFFFFF;
@@ -163,7 +167,7 @@ final class SettingsUiKit {
             colorSecondaryBtnBg = 0xFFECEFF4;
             colorPrimaryAction = 0xFF2563EB;
             colorAccent = 0xFFE11D48;
-            colorOk = 0xFF15803D;
+            colorOk = 0xFF0F6D31;
             colorOkBadgeText = Color.WHITE;
             colorWarn = 0xFFB45309;
             colorWarnBg = 0xFFFFFBEB;
@@ -171,11 +175,13 @@ final class SettingsUiKit {
             colorWarnBtnText = Color.WHITE;
             colorErr = 0xFFDC2626;
 
-            switchTrackOn = 0xFF16A34A;
-            switchTrackOffFill = 0xFFCBD5E1;
-            switchTrackOffStroke = 0xFF94A3B8;
-            switchThumbOn = Color.WHITE;
-            switchThumbOff = Color.WHITE;
+            // Matches Morphe Light Theme settings switch (soft sky-blue slim track + elevated white thumb).
+            switchTrackOn = 0xFFC2DDF8;
+            switchTrackOff = 0xFFD5D9E0;
+            switchThumbOn = 0xFFFAFAFA;
+            switchThumbOff = 0xFFF5F5F5;
+            switchThumbStroke = 0x1F000000;
+            switchThumbShadow = 0x24000000;
         }
     }
 
@@ -241,21 +247,12 @@ final class SettingsUiKit {
 
     private StateListDrawable makeSwitchTrackDrawable() {
         int trackW = dp(SWITCH_TRACK_WIDTH_DP);
-        int trackH = dp(SWITCH_TRACK_HEIGHT_DP);
-        float radius = trackH / 2f;
+        int containerH = dp(SWITCH_THUMB_CONTAINER_DP);
+        float pillH = dpF(SWITCH_TRACK_HEIGHT_DP);
+        float hInset = dpF(2f);
 
-        GradientDrawable onTrack = new GradientDrawable();
-        onTrack.setShape(GradientDrawable.RECTANGLE);
-        onTrack.setCornerRadius(radius);
-        onTrack.setColor(switchTrackOn);
-        onTrack.setSize(trackW, trackH);
-
-        GradientDrawable offTrack = new GradientDrawable();
-        offTrack.setShape(GradientDrawable.RECTANGLE);
-        offTrack.setCornerRadius(radius);
-        offTrack.setColor(switchTrackOffFill);
-        offTrack.setStroke(dp(1), switchTrackOffStroke);
-        offTrack.setSize(trackW, trackH);
+        PillTrackDrawable onTrack = new PillTrackDrawable(trackW, containerH, pillH, hInset, switchTrackOn);
+        PillTrackDrawable offTrack = new PillTrackDrawable(trackW, containerH, pillH, hInset, switchTrackOff);
 
         StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_checked}, onTrack);
@@ -264,9 +261,14 @@ final class SettingsUiKit {
     }
 
     private StateListDrawable makeSwitchThumbDrawable() {
-        int containerSize = dp(SWITCH_TRACK_HEIGHT_DP);
-        CircleThumbDrawable onThumb = new CircleThumbDrawable(containerSize, dpF(2.5f), switchThumbOn);
-        CircleThumbDrawable offThumb = new CircleThumbDrawable(containerSize, dpF(3.5f), switchThumbOff);
+        int containerSize = dp(SWITCH_THUMB_CONTAINER_DP);
+        float insetPx = dpF(2f);
+        float strokePx = dpF(0.75f);
+        float shadowOffsetY = dpF(1f);
+        CircleThumbDrawable onThumb = new CircleThumbDrawable(
+                containerSize, insetPx, switchThumbOn, switchThumbStroke, strokePx, switchThumbShadow, shadowOffsetY);
+        CircleThumbDrawable offThumb = new CircleThumbDrawable(
+                containerSize, insetPx, switchThumbOff, switchThumbStroke, strokePx, switchThumbShadow, shadowOffsetY);
 
         StateListDrawable sld = new StateListDrawable();
         sld.addState(new int[]{android.R.attr.state_checked}, onThumb);
@@ -275,19 +277,103 @@ final class SettingsUiKit {
     }
 
     /**
-     * Draws a geometrically perfect anti-aliased circle centered inside whatever bounds
-     * {@link Switch} assigns, preventing vertical or horizontal oval distortion across OEMs.
+     * Draws a slim Material-style pill track vertically centered behind the larger circular thumb.
+     */
+    private static final class PillTrackDrawable extends Drawable {
+        private final int intrinsicWidth;
+        private final int intrinsicHeight;
+        private final float pillHeightPx;
+        private final float horizontalInsetPx;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+
+        PillTrackDrawable(int intrinsicWidth, int intrinsicHeight, float pillHeightPx, float horizontalInsetPx, int color) {
+            this.intrinsicWidth = intrinsicWidth;
+            this.intrinsicHeight = intrinsicHeight;
+            this.pillHeightPx = pillHeightPx;
+            this.horizontalInsetPx = horizontalInsetPx;
+            this.paint.setStyle(Paint.Style.FILL);
+            this.paint.setColor(color);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) {
+                return;
+            }
+            float cy = bounds.exactCenterY();
+            float halfH = Math.min(pillHeightPx, bounds.height()) / 2f;
+            float left = bounds.left + horizontalInsetPx;
+            float right = bounds.right - horizontalInsetPx;
+            if (right <= left || halfH <= 0f) {
+                return;
+            }
+            rect.set(left, cy - halfH, right, cy + halfH);
+            canvas.drawRoundRect(rect, halfH, halfH, paint);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return intrinsicWidth;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return intrinsicHeight;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            // Ignore external color filters so the track keeps its exact theme color.
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /**
+     * Draws a geometrically perfect elevated Material-style circle centered inside whatever bounds
+     * {@link Switch} assigns, with a subtle drop shadow and hairline rim.
      */
     private static final class CircleThumbDrawable extends Drawable {
         private final int intrinsicSize;
         private final float insetPx;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float shadowOffsetY;
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean hasStroke;
 
-        CircleThumbDrawable(int intrinsicSize, float insetPx, int color) {
+        CircleThumbDrawable(
+                int intrinsicSize,
+                float insetPx,
+                int fillColor,
+                int strokeColor,
+                float strokeWidthPx,
+                int shadowColor,
+                float shadowOffsetY
+        ) {
             this.intrinsicSize = intrinsicSize;
             this.insetPx = insetPx;
-            this.paint.setStyle(Paint.Style.FILL);
-            this.paint.setColor(color);
+            this.shadowOffsetY = shadowOffsetY;
+            this.fillPaint.setStyle(Paint.Style.FILL);
+            this.fillPaint.setColor(fillColor);
+            this.hasStroke = Color.alpha(strokeColor) > 0;
+            this.strokePaint.setStyle(Paint.Style.STROKE);
+            this.strokePaint.setColor(strokeColor);
+            this.strokePaint.setStrokeWidth(strokeWidthPx);
+            this.shadowPaint.setStyle(Paint.Style.FILL);
+            this.shadowPaint.setColor(shadowColor);
         }
 
         @Override
@@ -299,8 +385,13 @@ final class SettingsUiKit {
             float cx = bounds.exactCenterX();
             float cy = bounds.exactCenterY();
             float radius = Math.min(bounds.width(), bounds.height()) / 2f - insetPx;
-            if (radius > 0f) {
-                canvas.drawCircle(cx, cy, radius, paint);
+            if (radius <= 0f) {
+                return;
+            }
+            canvas.drawCircle(cx, cy + shadowOffsetY, radius, shadowPaint);
+            canvas.drawCircle(cx, cy, radius, fillPaint);
+            if (hasStroke) {
+                canvas.drawCircle(cx, cy, radius - strokePaint.getStrokeWidth() / 2f, strokePaint);
             }
         }
 
@@ -316,7 +407,9 @@ final class SettingsUiKit {
 
         @Override
         public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
+            fillPaint.setAlpha(alpha);
+            strokePaint.setAlpha(alpha);
+            shadowPaint.setAlpha(alpha);
             invalidateSelf();
         }
 

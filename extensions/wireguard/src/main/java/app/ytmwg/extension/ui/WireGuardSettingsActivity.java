@@ -92,32 +92,55 @@ public final class WireGuardSettingsActivity extends Activity {
         }
     }
 
+    private boolean preDrawFilterGuardInstalled;
+
     /**
-     * Morphe's Light Theme for YouTube Music ({@code ThemeFilterPatch}) applies an inversion
-     * {@code ColorMatrixColorFilter} to every Activity window's DecorView. Because this screen
-     * already renders its own native light/dark palette, clear any window layer filter so our
-     * light UI is never double-inverted back to dark.
+     * Morphe's Light Theme for YouTube Music ({@code ThemeFilterPatch}) attaches an inversion
+     * {@code ColorMatrixColorFilter} (or {@code RenderEffect}) to every Activity window's DecorView
+     * asynchronously via WindowManager listeners. Because this screen renders its own native
+     * light/dark palette matching {@code ThemeColorPatch.isInverted()}, strip any window filter
+     * both immediately and in an {@code OnPreDrawListener} so our light UI is never double-inverted
+     * back into dark mode.
      */
     private void clearMorpheWindowFilter() {
         if (getWindow() == null) {
             return;
         }
         View decor = getWindow().getDecorView();
-        if (decor != null) {
-            clearLayerFilter(decor);
-            View content = decor.findViewById(android.R.id.content);
-            clearLayerFilter(content);
-            decor.post(() -> {
-                clearLayerFilter(decor);
-                clearLayerFilter(decor.findViewById(android.R.id.content));
+        if (decor == null) {
+            return;
+        }
+        stripWindowFilters(decor);
+        if (!preDrawFilterGuardInstalled) {
+            preDrawFilterGuardInstalled = true;
+            decor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                stripWindowFilters(decor);
+                return true;
             });
         }
     }
 
+    private static void stripWindowFilters(View decor) {
+        clearLayerFilter(decor);
+        if (decor instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) decor;
+            if (vg.getChildCount() > 0) {
+                clearLayerFilter(vg.getChildAt(0));
+            }
+        }
+        clearLayerFilter(decor.findViewById(android.R.id.content));
+    }
+
     private static void clearLayerFilter(View view) {
-        if (view != null) {
+        if (view == null) {
+            return;
+        }
+        if (view.getLayerType() != View.LAYER_TYPE_NONE) {
             view.setLayerType(View.LAYER_TYPE_NONE, null);
             view.setLayerPaint(null);
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            view.setRenderEffect(null);
         }
     }
 
@@ -331,7 +354,8 @@ public final class WireGuardSettingsActivity extends Activity {
         ));
 
         summaryView = new TextView(this);
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        summaryView.setTypeface(Typeface.DEFAULT_BOLD);
         summaryView.setPadding(ui.dp(2), ui.dp(10), ui.dp(2), 0);
         confCard.addView(summaryView);
 
