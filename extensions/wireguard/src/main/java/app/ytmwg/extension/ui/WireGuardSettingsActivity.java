@@ -67,7 +67,7 @@ public final class WireGuardSettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        boolean isDark = SettingsUiKit.isSystemDarkMode(this);
+        boolean isDark = SettingsUiKit.isDarkMode(this);
         setTheme(isDark
                 ? android.R.style.Theme_DeviceDefault_NoActionBar
                 : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
@@ -80,6 +80,7 @@ public final class WireGuardSettingsActivity extends Activity {
         View content = buildContentView();
         disableForceDark(content);
         setContentView(content);
+        clearMorpheWindowFilter();
         loadSavedValues();
         refreshBatteryBanner();
         refreshStatusAndLogs();
@@ -88,6 +89,35 @@ public final class WireGuardSettingsActivity extends Activity {
     private void disableForceDark(View view) {
         if (Build.VERSION.SDK_INT >= 29 && view != null) {
             view.setForceDarkAllowed(false);
+        }
+    }
+
+    /**
+     * Morphe's Light Theme for YouTube Music ({@code ThemeFilterPatch}) applies an inversion
+     * {@code ColorMatrixColorFilter} to every Activity window's DecorView. Because this screen
+     * already renders its own native light/dark palette, clear any window layer filter so our
+     * light UI is never double-inverted back to dark.
+     */
+    private void clearMorpheWindowFilter() {
+        if (getWindow() == null) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        if (decor != null) {
+            clearLayerFilter(decor);
+            View content = decor.findViewById(android.R.id.content);
+            clearLayerFilter(content);
+            decor.post(() -> {
+                clearLayerFilter(decor);
+                clearLayerFilter(decor.findViewById(android.R.id.content));
+            });
+        }
+    }
+
+    private static void clearLayerFilter(View view) {
+        if (view != null) {
+            view.setLayerType(View.LAYER_TYPE_NONE, null);
+            view.setLayerPaint(null);
         }
     }
 
@@ -113,10 +143,25 @@ public final class WireGuardSettingsActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        clearMorpheWindowFilter();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        clearMorpheWindowFilter();
         refreshBatteryBanner();
         refreshStatusAndLogs();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            clearMorpheWindowFilter();
+        }
     }
 
     @Override

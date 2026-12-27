@@ -1,5 +1,6 @@
 package app.ytmwg.extension.ui;
 
+import android.app.UiModeManager;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -24,6 +25,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+
+import java.lang.reflect.Method;
 
 /**
  * Adaptive light/dark palette and pure-Android-Framework UI builders for {@link WireGuardSettingsActivity}.
@@ -60,7 +63,49 @@ final class SettingsUiKit {
 
     private final Context context;
 
+    /**
+     * Resolves whether the settings screen should render in dark mode.
+     *
+     * <p>When Morphe's Theme patch is active in YouTube Music, Morphe's Light Theme works by
+     * inverting the app's dark UI via {@code ThemeColorPatch.isInverted()} + {@code ThemeFilterPatch}.
+     * We check {@code ThemeColorPatch.isInverted()} first so our native light/dark palette matches
+     * the Morphe theme setting, and fall back to Android system night mode when unavailable.
+     */
+    static boolean isDarkMode(Context context) {
+        Boolean morpheInverted = isMorpheThemeInverted();
+        if (morpheInverted != null) {
+            return !morpheInverted;
+        }
+        return isSystemDarkMode(context);
+    }
+
+    static Boolean isMorpheThemeInverted() {
+        try {
+            Class<?> cls = Class.forName("app.morphe.extension.shared.theme.ThemeColorPatch");
+            Method method = cls.getMethod("isInverted");
+            Object result = method.invoke(null);
+            if (result instanceof Boolean) {
+                return (Boolean) result;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     static boolean isSystemDarkMode(Context context) {
+        try {
+            UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+            if (uiModeManager != null) {
+                int nightMode = uiModeManager.getNightMode();
+                if (nightMode == UiModeManager.MODE_NIGHT_YES) {
+                    return true;
+                }
+                if (nightMode == UiModeManager.MODE_NIGHT_NO) {
+                    return false;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             int sysMode = Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
             if (sysMode == Configuration.UI_MODE_NIGHT_YES) {
@@ -76,7 +121,7 @@ final class SettingsUiKit {
     }
 
     SettingsUiKit(Context context) {
-        this(context, isSystemDarkMode(context));
+        this(context, isDarkMode(context));
     }
 
     SettingsUiKit(Context context, boolean isDark) {
@@ -277,8 +322,8 @@ final class SettingsUiKit {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-            invalidateSelf();
+            // Ignore external color filters (e.g. Morphe LightThemePatch's thumb inversion workaround)
+            // so the switch thumb always keeps its exact native color.
         }
 
         @Override
