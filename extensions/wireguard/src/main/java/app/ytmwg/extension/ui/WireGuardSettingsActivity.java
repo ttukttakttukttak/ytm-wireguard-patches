@@ -6,6 +6,8 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
@@ -67,7 +69,12 @@ public final class WireGuardSettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        boolean isDark = SettingsUiKit.isDarkMode(this);
+        Boolean morpheInverted = SettingsUiKit.isMorpheThemeInverted();
+        ColorMatrixColorFilter inverseFilter = Boolean.FALSE.equals(morpheInverted)
+                ? null
+                : SettingsUiKit.createMorpheInverseFilter();
+        boolean isDark = SettingsUiKit.isMorpheDarkMode(morpheInverted, inverseFilter);
+
         setTheme(isDark
                 ? android.R.style.Theme_DeviceDefault_NoActionBar
                 : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
@@ -75,12 +82,18 @@ public final class WireGuardSettingsActivity extends Activity {
         WireGuardEngine.setContext(this);
         ui = new SettingsUiKit(this, isDark);
 
-        applySystemBarColors();
+        applySystemBarColors(!isDark && inverseFilter != null);
 
         View content = buildContentView();
         disableForceDark(content);
+        if (!isDark && inverseFilter != null) {
+            // Cancel out Morphe ThemeFilterPatch's window-level inversion filter mathematically
+            // using its exact inverse matrix (same technique Morphe's LightThemePatch uses for icons).
+            Paint inversePaint = new Paint();
+            inversePaint.setColorFilter(inverseFilter);
+            content.setLayerType(View.LAYER_TYPE_HARDWARE, inversePaint);
+        }
         setContentView(content);
-        clearMorpheWindowFilter();
         loadSavedValues();
         refreshBatteryBanner();
         refreshStatusAndLogs();
@@ -92,65 +105,16 @@ public final class WireGuardSettingsActivity extends Activity {
         }
     }
 
-    private boolean preDrawFilterGuardInstalled;
-
-    /**
-     * Morphe's Light Theme for YouTube Music ({@code ThemeFilterPatch}) attaches an inversion
-     * {@code ColorMatrixColorFilter} (or {@code RenderEffect}) to every Activity window's DecorView
-     * asynchronously via WindowManager listeners. Because this screen renders its own native
-     * light/dark palette matching {@code ThemeColorPatch.isInverted()}, strip any window filter
-     * both immediately and in an {@code OnPreDrawListener} so our light UI is never double-inverted
-     * back into dark mode.
-     */
-    private void clearMorpheWindowFilter() {
-        if (getWindow() == null) {
-            return;
-        }
-        View decor = getWindow().getDecorView();
-        if (decor == null) {
-            return;
-        }
-        stripWindowFilters(decor);
-        if (!preDrawFilterGuardInstalled) {
-            preDrawFilterGuardInstalled = true;
-            decor.getViewTreeObserver().addOnPreDrawListener(() -> {
-                stripWindowFilters(decor);
-                return true;
-            });
-        }
-    }
-
-    private static void stripWindowFilters(View decor) {
-        clearLayerFilter(decor);
-        if (decor instanceof ViewGroup) {
-            ViewGroup vg = (ViewGroup) decor;
-            if (vg.getChildCount() > 0) {
-                clearLayerFilter(vg.getChildAt(0));
-            }
-        }
-        clearLayerFilter(decor.findViewById(android.R.id.content));
-    }
-
-    private static void clearLayerFilter(View view) {
-        if (view == null) {
-            return;
-        }
-        if (view.getLayerType() != View.LAYER_TYPE_NONE) {
-            view.setLayerType(View.LAYER_TYPE_NONE, null);
-            view.setLayerPaint(null);
-        }
-        if (Build.VERSION.SDK_INT >= 31) {
-            view.setRenderEffect(null);
-        }
-    }
-
     @SuppressWarnings("deprecation")
-    private void applySystemBarColors() {
+    private void applySystemBarColors(boolean windowIsInvertedByMorphe) {
         if (getWindow() == null) {
             return;
         }
-        getWindow().setStatusBarColor(ui.colorBg);
-        getWindow().setNavigationBarColor(ui.colorBg);
+        // When Morphe's window inversion filter is active on DecorView, pass a dark color so
+        // DecorView's inversion renders a matching light system bar background.
+        int barColor = windowIsInvertedByMorphe ? 0xFF0B0A08 : ui.colorBg;
+        getWindow().setStatusBarColor(barColor);
+        getWindow().setNavigationBarColor(barColor);
         View decor = getWindow().getDecorView();
         if (decor != null) {
             disableForceDark(decor);
@@ -166,25 +130,10 @@ public final class WireGuardSettingsActivity extends Activity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        clearMorpheWindowFilter();
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
-        clearMorpheWindowFilter();
         refreshBatteryBanner();
         refreshStatusAndLogs();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            clearMorpheWindowFilter();
-        }
     }
 
     @Override

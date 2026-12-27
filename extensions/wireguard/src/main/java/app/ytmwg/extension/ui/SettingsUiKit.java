@@ -1,12 +1,10 @@
 package app.ytmwg.extension.ui;
 
-import android.app.UiModeManager;
 import android.content.Context;
-import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -67,64 +65,83 @@ final class SettingsUiKit {
     private final Context context;
 
     /**
-     * Resolves whether the settings screen should render in dark mode.
-     *
-     * <p>When Morphe's Theme patch is active in YouTube Music, Morphe's Light Theme works by
-     * inverting the app's dark UI via {@code ThemeColorPatch.isInverted()} + {@code ThemeFilterPatch}.
-     * We check {@code ThemeColorPatch.isInverted()} first so our native light/dark palette matches
-     * the Morphe theme setting, and fall back to Android system night mode when unavailable.
+     * Invokes a zero-arg static method reflectively, falling back to {@code getDeclaredMethod}
+     * so package-private or protected Morphe theme helpers are also accessible.
      */
-    static boolean isDarkMode(Context context) {
-        Boolean morpheInverted = isMorpheThemeInverted();
-        if (morpheInverted != null) {
-            return !morpheInverted;
+    private static Object invokeStaticNoArg(String className, String methodName) {
+        try {
+            Class<?> cls = Class.forName(className);
+            Method method;
+            try {
+                method = cls.getMethod(methodName);
+            } catch (NoSuchMethodException e) {
+                method = cls.getDeclaredMethod(methodName);
+                method.setAccessible(true);
+            }
+            return method.invoke(null);
+        } catch (Throwable ignored) {
+            return null;
         }
-        return isSystemDarkMode(context);
     }
 
+    /**
+     * Reads Morphe's Light Theme inversion state ({@code ThemeColorPatch.isInverted()}).
+     * Returns {@code true} when Morphe Light Theme is active, {@code false} for Dark/AMOLED,
+     * or {@code null} if the Theme patch is absent.
+     */
     static Boolean isMorpheThemeInverted() {
-        try {
-            Class<?> cls = Class.forName("app.morphe.extension.shared.theme.ThemeColorPatch");
-            Method method = cls.getMethod("isInverted");
-            Object result = method.invoke(null);
-            if (result instanceof Boolean) {
-                return (Boolean) result;
-            }
-        } catch (Throwable ignored) {
+        Object result = invokeStaticNoArg("app.morphe.extension.shared.theme.ThemeColorPatch", "isInverted");
+        return (result instanceof Boolean) ? (Boolean) result : null;
+    }
+
+    /**
+     * Returns the exact inverse {@link ColorMatrixColorFilter} of Morphe's active window filter
+     * ({@code ThemeFilterPatch.createCurrentPhotoMatrix()}), matching how Morphe's own
+     * {@code LightThemePatch} preserves true colors inside an inverted window.
+     */
+    static ColorMatrixColorFilter createMorpheInverseFilter() {
+        Object result = invokeStaticNoArg("app.morphe.extension.shared.theme.ThemeFilterPatch", "createCurrentPhotoMatrix");
+        if (result instanceof float[]) {
+            return new ColorMatrixColorFilter((float[]) result);
         }
         return null;
     }
 
-    static boolean isSystemDarkMode(Context context) {
-        try {
-            UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-            if (uiModeManager != null) {
-                int nightMode = uiModeManager.getNightMode();
-                if (nightMode == UiModeManager.MODE_NIGHT_YES) {
-                    return true;
-                }
-                if (nightMode == UiModeManager.MODE_NIGHT_NO) {
-                    return false;
-                }
-            }
-        } catch (Throwable ignored) {
+    /**
+     * Reads Morphe's configured dark theme background color (e.g. {@code #000000} for AMOLED Black
+     * or a custom dark background color) from {@code ThemeUtils.getThemeDarkColor()}.
+     */
+    static Integer getMorpheDarkBackgroundColor() {
+        Object result = invokeStaticNoArg("app.morphe.extension.shared.theme.ThemeUtils", "getThemeDarkColor");
+        if (result instanceof Integer) {
+            return ((Integer) result) | 0xFF000000;
         }
-        try {
-            int sysMode = Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            if (sysMode == Configuration.UI_MODE_NIGHT_YES) {
-                return true;
-            }
-            if (sysMode == Configuration.UI_MODE_NIGHT_NO) {
-                return false;
-            }
-        } catch (Throwable ignored) {
-        }
-        int appMode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return appMode == Configuration.UI_MODE_NIGHT_YES;
+        return null;
     }
 
-    SettingsUiKit(Context context) {
-        this(context, isDarkMode(context));
+    /**
+     * Resolves whether to render in dark mode strictly based on Morphe's in-app theme,
+     * completely ignoring Android's system light/dark mode setting.
+     * YouTube Music is natively dark, so dark mode is always the default unless Morphe's
+     * Light Theme inversion is explicitly active.
+     */
+    static boolean isMorpheDarkMode(Boolean morpheInverted, ColorMatrixColorFilter inverseFilter) {
+        if (morpheInverted != null) {
+            return !morpheInverted;
+        }
+        return inverseFilter == null;
+    }
+
+    private static int colorLuma(int color) {
+        return (299 * Color.red(color) + 587 * Color.green(color) + 114 * Color.blue(color)) / 1000;
+    }
+
+    private static int blendColor(int base, int overlay, float ratio) {
+        float inv = 1f - ratio;
+        int r = Math.round(Color.red(base) * inv + Color.red(overlay) * ratio);
+        int g = Math.round(Color.green(base) * inv + Color.green(overlay) * ratio);
+        int b = Math.round(Color.blue(base) * inv + Color.blue(overlay) * ratio);
+        return Color.rgb(r, g, b);
     }
 
     SettingsUiKit(Context context, boolean isDark) {
@@ -132,14 +149,24 @@ final class SettingsUiKit {
         this.isDark = isDark;
 
         if (isDark) {
-            colorBg = 0xFF0F0F0F;
-            colorCard = 0xFF1C1C1E;
-            colorInput = 0xFF141416;
-            colorBorder = 0xFF2E2E32;
+            Integer morpheDarkBg = getMorpheDarkBackgroundColor();
+            int bg = (morpheDarkBg != null && colorLuma(morpheDarkBg) < 128) ? morpheDarkBg : 0xFF000000;
+            colorBg = bg;
+            if (bg == 0xFF000000) {
+                // Pure AMOLED Black surface with subtle elevated dark cards.
+                colorCard = 0xFF121214;
+                colorInput = 0xFF09090B;
+                colorBorder = 0xFF242428;
+                colorSecondaryBtnBg = 0xFF1C1C20;
+            } else {
+                colorCard = blendColor(bg, Color.WHITE, 0.06f);
+                colorInput = blendColor(bg, Color.BLACK, 0.25f);
+                colorBorder = blendColor(bg, Color.WHITE, 0.14f);
+                colorSecondaryBtnBg = blendColor(bg, Color.WHITE, 0.11f);
+            }
             colorText = 0xFFF5F5F7;
             colorSubtext = 0xFFA8A8B2;
             colorHint = 0xFF63636E;
-            colorSecondaryBtnBg = 0xFF2A2A2E;
             colorPrimaryAction = 0xFF2563EB;
             colorAccent = 0xFFFF2D55;
             colorOk = 0xFF4ADE80;
