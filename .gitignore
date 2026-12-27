@@ -12,6 +12,7 @@ local.properties
 patches/src/main/resources/wgproxy/
 dist/
 work/
+.vscode/
 
 # Secrets & signing keys
 morphe-signing.key
