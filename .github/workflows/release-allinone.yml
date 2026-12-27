@@ -152,7 +152,7 @@ jobs:
           body: |
             업스트림 **MorpheApp/morphe-patches `${{ steps.meta.outputs.morphe_tag }}`** 기반의 YouTube Music 올인원 패치 번들입니다 (Morphe Manager 호환).
 
-            > **안내 (`v2.8.0+`):** 업스트림 `GmsCore support`는 **Morphe MicroG 8.0 (`app.morphe.android.gms`)**을 사용합니다.
+            > **안내 (`v2.8.0+`):** 업스트림 `GmsCore support`는 **Morphe MicroG 8.0**(`app.morphe.android.gms`)을 사용합니다.
 
             ### 포함된 커스텀 패치 (YouTube Music)
             - **WireGuard 내장 프록시**: Android `VpnService` 없이 앱 내부 통신만 터널링하는 유저스페이스 `wireguard-go` + `gVisor netstack` HTTP CONNECT 프록시 (Wi-Fi/모바일 데이터 자동 전환, Surfshark 도메인 엔드포인트, YouTube/Google IP·국가 테스트, Morphe 라이트/다크/AMOLED 테마 연동, 로컬 시간대 로그 UI, 4개 ABI 지원).
