@@ -2,6 +2,7 @@ package app.ytmwg.extension.ui;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -59,10 +60,28 @@ final class SettingsUiKit {
 
     private final Context context;
 
+    static boolean isSystemDarkMode(Context context) {
+        try {
+            int sysMode = Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (sysMode == Configuration.UI_MODE_NIGHT_YES) {
+                return true;
+            }
+            if (sysMode == Configuration.UI_MODE_NIGHT_NO) {
+                return false;
+            }
+        } catch (Throwable ignored) {
+        }
+        int appMode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return appMode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     SettingsUiKit(Context context) {
+        this(context, isSystemDarkMode(context));
+    }
+
+    SettingsUiKit(Context context, boolean isDark) {
         this.context = context;
-        int nightMode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        this.isDark = (nightMode == Configuration.UI_MODE_NIGHT_YES);
+        this.isDark = isDark;
 
         if (isDark) {
             colorBg = 0xFF0F0F0F;

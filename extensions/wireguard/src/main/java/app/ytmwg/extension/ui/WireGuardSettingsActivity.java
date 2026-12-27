@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -66,17 +67,28 @@ public final class WireGuardSettingsActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
+        boolean isDark = SettingsUiKit.isSystemDarkMode(this);
+        setTheme(isDark
+                ? android.R.style.Theme_DeviceDefault_NoActionBar
+                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         super.onCreate(savedInstanceState);
         WireGuardEngine.setContext(this);
-        ui = new SettingsUiKit(this);
+        ui = new SettingsUiKit(this, isDark);
 
         applySystemBarColors();
 
-        setContentView(buildContentView());
+        View content = buildContentView();
+        disableForceDark(content);
+        setContentView(content);
         loadSavedValues();
         refreshBatteryBanner();
         refreshStatusAndLogs();
+    }
+
+    private void disableForceDark(View view) {
+        if (Build.VERSION.SDK_INT >= 29 && view != null) {
+            view.setForceDarkAllowed(false);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -88,6 +100,7 @@ public final class WireGuardSettingsActivity extends Activity {
         getWindow().setNavigationBarColor(ui.colorBg);
         View decor = getWindow().getDecorView();
         if (decor != null) {
+            disableForceDark(decor);
             int flags = decor.getSystemUiVisibility();
             int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             if (ui.isDark) {
