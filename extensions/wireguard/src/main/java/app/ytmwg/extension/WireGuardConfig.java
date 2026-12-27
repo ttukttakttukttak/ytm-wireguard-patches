@@ -2,7 +2,8 @@ package app.ytmwg.extension;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Base64;
+
+import java.util.Base64;
 
 /**
  * Stores and validates WireGuard .conf settings in app-private SharedPreferences.
@@ -273,9 +274,12 @@ public final class WireGuardConfig {
     }
 
     private static boolean isValidWgKey(String base64) {
+        if (base64 == null) {
+            return false;
+        }
         try {
-            byte[] decoded = Base64.decode(base64, Base64.DEFAULT);
-            return decoded != null && decoded.length == 32;
+            byte[] decoded = Base64.getDecoder().decode(base64.trim());
+            return decoded.length == 32;
         } catch (IllegalArgumentException ex) {
             return false;
         }

@@ -38,7 +38,7 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 * **QUIC 자동 비활성화:** WireGuard 활성화 시 Cronet UDP QUIC을 차단해 프록시 우회·끊김을 방지합니다.
 * **내장 설정 UI & IP·국가 확인:**
   * 경로: YouTube Music → 프로필 → 설정 → WireGuard VPN
-  * 고대비 커스텀 스위치(초록/회색 트랙 + `ON`/`OFF` 배지)
+  * 슬림 트랙·원형 썸 커스텀 스위치(초록/회색 트랙, `ON`/`OFF` 텍스트 배지 제거)
   * `.conf` 파일 불러오기, 클립보드 붙여넣기, 구문 검증 요약
   * 고정 높이(`240dp`) 스크롤 로그 창(로컬 시간대/KST, 복사·지우기·새로고침) 및 배터리 최적화 경고 배너
   * 연결 테스트 버튼으로 YouTube CDN 접속 IP·노드(`redirector.googlevideo.com/report_mapping`), YouTube Music 인식 국가(`GL`), 일반 외부 IP(`ipwho.is`)를 한 번에 비교 표시

@@ -9,7 +9,6 @@ bin/
 local.properties
 
 # Generated native binaries & patch bundles (published via GitHub Releases)
-patches/src/main/resources/wgproxy/
 dist/
 work/
 
@@ -21,6 +20,7 @@ morphe-signing.key
 
 # IDE & OS
 .idea/
+.vscode/
 *.iml
 .DS_Store
 Thumbs.db

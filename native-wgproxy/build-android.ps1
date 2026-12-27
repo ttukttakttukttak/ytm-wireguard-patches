@@ -1,5 +1,5 @@
 param(
-    [string]$OutDir = "..\patches\src\main\resources\wgproxy"
+    [string]$OutDir = "..\work\wgproxy"
 )
 
 $ErrorActionPreference = "Stop"

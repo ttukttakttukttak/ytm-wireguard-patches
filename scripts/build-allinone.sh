@@ -19,9 +19,10 @@ DIST_DIR="$ROOT_DIR/dist"
 echo "==> Building all-in-one bundle (base=$MORPHE_TAG, name=$BUNDLE_NAME)"
 
 # 1. Test and cross-compile Go userspace WireGuard proxy for all 4 Android ABIs
+WG_OUT_DIR="$WORK_DIR/wgproxy"
 pushd "$ROOT_DIR/native-wgproxy" >/dev/null
 go test -v ./...
-bash ./build-android.sh "$ROOT_DIR/patches/src/main/resources/wgproxy"
+bash ./build-android.sh "$WG_OUT_DIR"
 popd >/dev/null
 
 # 2. Clone official MorpheApp/morphe-patches at MORPHE_TAG
@@ -97,10 +98,10 @@ fi
 
 # 3. Overlay WireGuard extension into morphe-patches/extensions/wireguard
 EXT_DST="$MP_DIR/extensions/wireguard"
-mkdir -p "$EXT_DST/src/main/java/app/ytmwg/extension/ui"
+rm -rf "$EXT_DST/src/main/java"
+mkdir -p "$EXT_DST/src/main/java"
 cp -f "$ROOT_DIR/extensions/wireguard/src/main/AndroidManifest.xml" "$EXT_DST/src/main/AndroidManifest.xml"
-cp -f "$ROOT_DIR/extensions/wireguard/src/main/java/app/ytmwg/extension/"*.java "$EXT_DST/src/main/java/app/ytmwg/extension/"
-cp -f "$ROOT_DIR/extensions/wireguard/src/main/java/app/ytmwg/extension/ui/"*.java "$EXT_DST/src/main/java/app/ytmwg/extension/ui/"
+cp -rf "$ROOT_DIR/extensions/wireguard/src/main/java/"* "$EXT_DST/src/main/java/"
 
 cat > "$EXT_DST/build.gradle.kts" <<'EOF'
 import com.android.build.api.dsl.ApplicationExtension
@@ -133,7 +134,7 @@ fi
 
 # 4. Copy native wgproxy binaries into morphe-patches resources
 rm -rf "$MP_DIR/patches/src/main/resources/wgproxy"
-cp -r "$ROOT_DIR/patches/src/main/resources/wgproxy" "$MP_DIR/patches/src/main/resources/wgproxy"
+cp -r "$WG_OUT_DIR" "$MP_DIR/patches/src/main/resources/wgproxy"
 
 # 5. Generate integrated Kotlin patches inside app.morphe.patches.music.misc.wireguard
 PATCH_DST="$MP_DIR/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard"

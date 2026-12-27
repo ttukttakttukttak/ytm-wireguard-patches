@@ -43,5 +43,16 @@ jobs:
         working-directory: native-wgproxy
         run: go test -v ./...
 
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Compile Java extension & run unit tests
+        run: |
+          chmod +x scripts/verify-extension.sh
+          ./scripts/verify-extension.sh
+
       - name: Syntax-check shell scripts
-        run: bash -n scripts/build-allinone.sh native-wgproxy/build-android.sh
+        run: bash -n scripts/build-allinone.sh scripts/verify-extension.sh native-wgproxy/build-android.sh
