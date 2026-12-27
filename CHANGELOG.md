@@ -1,9 +1,21 @@
-## 2.9.0-dev.3 (2026-12-27)
+## 2.9.0-dev.3 (2026-12-28)
 
 ### ✨ New Features
 
-* **YouTube Music - WireGuard built-in proxy:** MorpheApp/morphe-patches v2.9.0-dev.3 업스트림 기반 번들 빌드 및 프리릴리즈 지원
+* **YouTube Music - WireGuard built-in proxy:** MorpheApp/morphe-patches v2.9.0-dev.3 업스트림 기반 프리릴리즈 번들 빌드
 * **YouTube Music - WireGuard built-in proxy:** 설정 UI 다크/라이트/AMOLED 블랙 테마 지원 및 Morphe 인앱 테마 전용 연동
+
+### 🐛 Bug Fixes
+
+* **YouTube Music - WireGuard built-in proxy:** Morphe 라이트 모드에서 설정 화면 색상이 반전되던 문제 수정
+* **YouTube Music - WireGuard built-in proxy:** Morphe 설정 화면과 동일한 스위치 스타일 적용 및 로컬 VPN 앱 필터링 제외 안내 추가
+
+## 2.8.0-r1 (2026-12-28)
+
+### ✨ New Features
+
+* **YouTube Music - WireGuard built-in proxy:** 설정 UI 다크/라이트/AMOLED 블랙 테마 지원 및 Morphe 인앱 테마 전용 연동
+* **YouTube Music - WireGuard built-in proxy:** Java 확장 클래스 역할별 모듈화 및 CI 컴파일·유닛 테스트 검증 강화
 
 ### 🐛 Bug Fixes
 
