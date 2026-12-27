@@ -173,6 +173,7 @@ jobs:
       - name: Update patches-bundle.json for Remote Source
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          IS_PRERELEASE: ${{ inputs.prerelease || contains(steps.meta.outputs.release_tag, '-dev') }}
           CREATED_AT: ${{ steps.asset.outputs.created_at }}
           MORPHE_TAG: ${{ steps.meta.outputs.morphe_tag }}
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
@@ -186,8 +187,24 @@ jobs:
           if [[ -z "$DEFAULT_BRANCH" ]]; then
             DEFAULT_BRANCH="main"
           fi
-          git fetch origin "$DEFAULT_BRANCH"
-          git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
+
+          # Morphe Manager reads main/patches-bundle.json for stable releases and
+          # dev/patches-bundle.json when "Pre-release patches" is enabled.
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            TARGET_BRANCH="dev"
+            if git ls-remote --exit-code --heads origin "$TARGET_BRANCH" >/dev/null 2>&1; then
+              git fetch origin "$TARGET_BRANCH"
+              git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+            else
+              git fetch origin "$DEFAULT_BRANCH"
+              git checkout -B "$TARGET_BRANCH" "origin/$DEFAULT_BRANCH"
+            fi
+          else
+            TARGET_BRANCH="$DEFAULT_BRANCH"
+            git fetch origin "$TARGET_BRANCH"
+            git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+          fi
+
           python3 - <<'PY'
           import json, os, pathlib
 
@@ -214,5 +231,5 @@ jobs:
           git add patches-bundle.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: update patches-bundle.json for ${RELEASE_TAG} [skip ci]"
-            git push origin "$DEFAULT_BRANCH"
+            git push origin "$TARGET_BRANCH"
           fi
