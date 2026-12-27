@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT_DIR="${1:-$SCRIPT_DIR/../patches/src/main/resources/wgproxy}"
+OUT_DIR="${1:-$SCRIPT_DIR/../work/wgproxy}"
 
 cd "$SCRIPT_DIR"
 

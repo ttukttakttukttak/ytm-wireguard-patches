@@ -13,11 +13,12 @@ $DistDir = Join-Path $RootDir "dist"
 Write-Host "==> Building all-in-one bundle (base=$MorpheTag, name=$BundleName)"
 
 # 1. Test and build Go userspace WireGuard proxy for all 4 ABIs
+$WgOutDir = Join-Path $WorkDir "wgproxy"
 Push-Location (Join-Path $RootDir "native-wgproxy")
 try {
     go test -v ./...
     if ($LASTEXITCODE -ne 0) { throw "go test failed" }
-    & .\build-android.ps1
+    & .\build-android.ps1 -OutDir $WgOutDir
     if ($LASTEXITCODE -ne 0) { throw "build-android.ps1 failed" }
 } finally {
     Pop-Location
@@ -119,10 +120,11 @@ if ($SettingsContent -notmatch 'maven\.pkg\.github\.com/MorpheApp/registry') {
 
 # 4. Overlay WireGuard extension
 $ExtDst = Join-Path $MpDir "extensions\wireguard"
-New-Item -ItemType Directory -Force -Path (Join-Path $ExtDst "src\main\java\app\ytmwg\extension\ui") | Out-Null
+$ExtJavaDst = Join-Path $ExtDst "src\main\java"
+if (Test-Path $ExtJavaDst) { Remove-Item -Recurse -Force $ExtJavaDst }
+New-Item -ItemType Directory -Force -Path $ExtJavaDst | Out-Null
 Copy-Item (Join-Path $RootDir "extensions\wireguard\src\main\AndroidManifest.xml") (Join-Path $ExtDst "src\main\AndroidManifest.xml") -Force
-Copy-Item (Join-Path $RootDir "extensions\wireguard\src\main\java\app\ytmwg\extension\*.java") (Join-Path $ExtDst "src\main\java\app\ytmwg\extension\") -Force
-Copy-Item (Join-Path $RootDir "extensions\wireguard\src\main\java\app\ytmwg\extension\ui\*.java") (Join-Path $ExtDst "src\main\java\app\ytmwg\extension\ui\") -Force
+Copy-Item -Recurse (Join-Path $RootDir "extensions\wireguard\src\main\java\*") $ExtJavaDst -Force
 
 @'
 import com.android.build.api.dsl.ApplicationExtension
@@ -152,7 +154,7 @@ if ($pgTxt -notmatch 'app\.ytmwg\.\*\*') {
 # 5. Copy native binaries & Kotlin overlay patches
 $WgResDst = Join-Path $MpDir "patches\src\main\resources\wgproxy"
 if (Test-Path $WgResDst) { Remove-Item -Recurse -Force $WgResDst }
-Copy-Item -Recurse (Join-Path $RootDir "patches\src\main\resources\wgproxy") $WgResDst -Force
+Copy-Item -Recurse $WgOutDir $WgResDst -Force
 
 $PatchDst = Join-Path $MpDir "patches\src\main\kotlin\app\morphe\patches\music\misc\wireguard"
 New-Item -ItemType Directory -Force -Path $PatchDst | Out-Null
