@@ -21,7 +21,7 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 * 실험 버전: `9.44.56` (minSdk 26), `9.50.51`, `9.51.51` (minSdk 28)
 
 > [!IMPORTANT]
-> **v2.8.0 MicroG 변경 안내:** 업스트림 `v2.8.0`부터 `GmsCore support` 패치는 Morphe MicroG 8.0(`app.morphe.android.gms`)을 사용합니다. 이전 버전 MicroG/GmsCore를 사용 중이라면 기기에서 Morphe MicroG 8.0으로 업데이트하세요.
+> **v2.8.0 MicroG 변경 안내:** 업스트림 `v2.8.0`부터 `GmsCore support` 패치는 **Morphe MicroG 8.0**(`app.morphe.android.gms`)을 사용합니다. 이전 버전 MicroG/GmsCore를 사용 중이라면 기기에서 Morphe MicroG 8.0으로 업데이트하세요.
 
 ---
 
@@ -29,7 +29,7 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 
 ### 1. 내장 WireGuard 프록시 (`WireGuard built-in proxy`)
 
-* **시스템 VPN 미사용:** 상단바 VPN 아이콘이 뜨지 않으며, AdGuard 등 다른 시스템 VPN 앱과 동시 사용 가능합니다.
+* **시스템 VPN 미사용:** 상단바 VPN 아이콘이 뜨지 않으며, AdGuard·유니콘프로 등 다른 로컬 VPN·필터 앱과 동시 사용 가능합니다. (해당 앱에서 YouTube Music 필터링 제외 권장)
 * **Android SELinux 대응:** `AF_NETLINK` / `IP_PKTINFO` / `SO_MARK` 없이 일반 UDP 소켓(`androidUDPBind`)만 사용해 Android 17(API 37) 포함 모든 기기에서 동작합니다.
 * **Wi-Fi ↔ 5G/LTE 자동 재바인딩:** `ConnectivityManager.NetworkCallback`으로 네트워크 전환·IP 변경·신호 복구를 감지해 프록시 포트를 유지한 채 UDP 소켓 재바인딩, 엔드포인트 재해석, 핸드셰이크 갱신을 자동 수행합니다.
 * **Requester 브리지 (IP 일치):** `CronetEngine.Builder.build()` / `buildExperimental()` 훅과 `CronetTransport` 브리지로 `SpoofVideoStreams` 스트림 URL 발급과 음원 재생의 출구 IP를 동일하게 유지해 403/1초 끊김을 방지합니다.
@@ -38,8 +38,9 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 * **QUIC 자동 비활성화:** WireGuard 활성화 시 Cronet UDP QUIC을 차단해 프록시 우회·끊김을 방지합니다.
 * **내장 설정 UI & IP·국가 확인:**
   * 경로: YouTube Music → 프로필 → 설정 → WireGuard VPN
-  * 슬림 트랙·원형 썸 커스텀 스위치(초록/회색 트랙, `ON`/`OFF` 텍스트 배지 제거)
-  * `.conf` 파일 불러오기, 클립보드 붙여넣기, 구문 검증 요약
+  * Morphe 인앱 테마(AMOLED Black `#000000`, 커스텀 다크 색, 라이트 모드) 자동 연동 (휴대폰 시스템 테마와 무관)
+  * Morphe 설정창과 통일된 슬림 트랙·원형 썸 커스텀 스위치 및 고대비 설정 검증 요약
+  * `.conf` 파일 불러오기, 클립보드 붙여넣기, 로컬 VPN·필터 앱 제외 안내
   * 고정 높이(`240dp`) 스크롤 로그 창(로컬 시간대/KST, 복사·지우기·새로고침) 및 배터리 최적화 경고 배너
   * 연결 테스트 버튼으로 YouTube CDN 접속 IP·노드(`redirector.googlevideo.com/report_mapping`), YouTube Music 인식 국가(`GL`), 일반 외부 IP(`ipwho.is`)를 한 번에 비교 표시
 
@@ -62,15 +63,16 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 
 ### 방법 A: GitHub 원격 소스 구독 (권장)
 
-1. Morphe Manager → Sources → `+` → Remote에서 아래 주소를 추가합니다.
+1. Morphe Manager → Sources → `+` → Remote에서 아래 저장소 주소를 그대로 추가합니다.
    ```
    https://github.com/ttukttakttukttak/ytm-wireguard-patches
    ```
+   * 정식판은 `main` 브랜치, 프리릴리즈(`-dev`)는 `dev` 브랜치로 자동 분리됩니다. 프리릴리즈를 사용하려면 `YTM WireGuard Patches` 소스 설정에서 `Pre-release` 토글을 켠 뒤 새로고침하세요.
 2. 순정 YouTube Music `9.35.54` APK를 선택해 패치합니다.
 
 ### 방법 B: 로컬 `.mpp` 파일 적용
 
-1. [Releases](https://github.com/ttukttakttukttak/ytm-wireguard-patches/releases)에서 `ytm-wireguard-allinone-2.8.0.mpp`를 내려받습니다.
+1. [Releases](https://github.com/ttukttakttukttak/ytm-wireguard-patches/releases)에서 최신 `ytm-wireguard-allinone-<version>.mpp`를 내려받습니다.
 2. Morphe Manager → Sources에서 기존 소스를 해제하고 Local로 해당 파일(`YTM WireGuard Patches`)을 추가·선택합니다.
 3. 순정 YouTube Music `9.35.54` APK를 선택해 패치합니다.
    * `WireGuard built-in proxy`, `Keep playing on task removed`가 기본 선택되어 함께 적용됩니다.
@@ -100,7 +102,14 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 
 ## 변경 이력 (Changelog)
 
+전체 버전별 변경 이력은 [CHANGELOG.md](CHANGELOG.md)에서도 확인할 수 있습니다.
+
+* `2.8.1` — Morphe 인앱 테마(AMOLED Black/커스텀 다크/라이트) 자동 연동 및 라이트 모드 색 반전 수정, Morphe 스타일 스위치·상태 텍스트 시인성 개선, 로컬 VPN·필터 앱 제외 안내 추가, Java 확장 모듈화 및 CI 검증 강화, `dev` 프리릴리즈 브랜치·`CHANGELOG.md` 자동 갱신 적용
 * `2.8.0` — 업스트림 `v2.8.0`(`8a75ee32c0db`, API 37, Patcher `v2.9.0`, Patches Library `v2.5.0-dev.4`, Gradle Plugin `v2.3.1`) 업그레이드, Morphe MicroG 8.0(`app.morphe.android.gms`) 적용, YouTube Music `9.51.51`(실험) 지원, Go `1.27.5` 업데이트, Maven Central 빌드 전환, `NOTICE` 준수 번들명·파일명 정리, GitHub Actions 최신 Node 24 버전 업데이트
+
+<details>
+<summary>GitHub 공개 배포 이전 로컬 개발 이력 (1.0.0 ~ 2.7.0-dev.6)</summary>
+
 * `2.7.0-dev.6` — 업스트림 `v2.7.0-dev.6`(`68b06d066458`) 업그레이드, YouTube Music `9.35.54` 권장
 * `2.6.0-dev.4-r2` — `Requester`(`SpoofVideoStreams`) → `CronetTransport` 브리지 및 `build()` / `enableQuic(false)` 적용, IPv4 전용 gVisor `netstack` 고정
 * `2.5.0-r3 ~ r5` — 로컬 시간대(KST) 로그, 고정 높이 스크롤 로그 창(복사·지우기·새로고침), 배터리 최적화 경고 배너
@@ -110,12 +119,16 @@ Android `VpnService`(시스템 VPN 슬롯)를 사용하지 않고 앱 내부에�
 * `2.4.0 ~ 2.4.0-r3` — Android SELinux 대응 `androidUDPBind`, Android 14~17 명시적 인텐트 전환, 올인원 통합 초기 구현
 * `1.0.0 ~ 1.0.2` — Go 유저스페이스 WireGuard 프록시(`native-wgproxy`) 및 지연 로딩 훅 최초 구현
 
+</details>
+
 ---
 
 ## 아키텍처 및 개발자 문서
 
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — `VpnService` 없이 동작하는 내부 구조, 오버레이 빌드·바이트코드 훅, 로밍·보안 원리, GitHub Actions 워크플로 해설
 * [docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md) — 로컬 빌드 방법 및 GitHub Actions 자동 릴리스 설정 가이드
+* [docs/MORPHE_SOURCE_AND_CHANGELOG.md](docs/MORPHE_SOURCE_AND_CHANGELOG.md) — Morphe 원격 소스 등록, `main`/`dev` 브랜치 구조, `CHANGELOG.md` 타임라인 자동 갱신 및 트러블슈팅
+* [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) — 저장소 폴더 및 주요 파일 구조 안내
 
 ---
 
