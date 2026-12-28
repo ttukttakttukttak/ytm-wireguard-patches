@@ -1,3 +1,9 @@
+## [2.9.0-dev.4](https://github.com/ttukttakttukttak/ytm-wireguard-patches/compare/v2.8.1...v2.9.0-dev.4) (2026-12-28)
+
+### ✨ New Features
+
+* **YouTube Music - WireGuard built-in proxy:** Updated upstream base to MorpheApp/morphe-patches v2.9.0-dev.4
+
 ## 2.9.0-dev.3 (2026-12-28)
 
 ### ✨ New Features
